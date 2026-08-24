@@ -30,6 +30,11 @@ html,body{
 }
 @keyframes spin{to{transform:rotate(360deg);}}
 .loader p{color:#7fa8d8;font-size:15px;}
+.load-status{font-size:12px !important;color:#5a7396 !important;margin-top:6px !important;max-width:260px;text-align:center;}
+.retry-btn{
+  margin-top:16px;background:linear-gradient(135deg,#00c853,#009624);color:#fff;border:none;
+  padding:10px 22px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;
+}
 
 /* ============================ القائمة الرئيسية ============================ */
 .title-block{text-align:center;margin-bottom:42px;animation:floaty 4s ease-in-out infinite;}

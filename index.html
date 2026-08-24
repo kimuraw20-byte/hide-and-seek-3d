@@ -13,6 +13,8 @@
   <div class="loader">
     <div class="spinner"></div>
     <p>جاري التحميل...</p>
+    <p id="loadStatus" class="load-status">تجهيز المكتبة — قد يستغرق بعض الثواني</p>
+    <button id="retryBtn" class="retry-btn hidden" onclick="location.reload()">↻ إعادة المحاولة</button>
   </div>
 </div>
 
@@ -187,7 +189,9 @@
   </div>
 </div>
 
-<script src="three.min.js"></script>
+<!-- تحميل Three.js من CDN سريع، مع احتياطي محلي متزامن إن فشل -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if(typeof THREE==='undefined'){document.write('<'+'script src="three.min.js"><'+'/script>');}</script>
 <script src="app.js"></script>
 </body>
 </html>

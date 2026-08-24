@@ -95,7 +95,6 @@ const UI={
 /* ====================== المحرك ثلاثي الأبعاد ====================== */
 let scene,camera,renderer,clock;
 const world={ colliders:[], pickables:[], floor:null, bounds:0, skyColor:0x223344, bounded:true };
-const tmpV=new THREE.Vector3();
 
 function initEngine(){
   scene=new THREE.Scene();
@@ -107,6 +106,7 @@ function initEngine(){
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   clock=new THREE.Clock();
+  raycaster=new THREE.Raycaster();
 
   // إضاءة
   const hemi=new THREE.HemisphereLight(0xffffff,0x444466,0.7); scene.add(hemi);
@@ -340,7 +340,7 @@ function positionObj(mesh,x,z){ mesh.position.x=x; mesh.position.z=z; return mes
 function rnd(a,b){ return a+Math.random()*(b-a); }
 
 /* ---- غرفة الانتظار المغلقة للباحث ---- */
-const ROOM_POS=new THREE.Vector3(0,0,-220);
+const ROOM_POS={x:0,y:0,z:-220};
 let waitingRoom=null;
 function buildWaitingRoom(){
   const g=new THREE.Group();
@@ -461,7 +461,7 @@ const player={
 };
 
 let characters=[]; // كل الشخصيات (لاعب + بوتات)
-const raycaster=new THREE.Raycaster();
+let raycaster=null; // يُنشأ في initEngine (بعد تحميل THREE)
 
 // حل تصادم محور بمحور (AABB) — يمنع اختراق الجدران والأرضيات والأسقف
 // يحرّك الكيان وفق vel ويُرجِع true إذا كان واقفاً على سطح
@@ -1065,14 +1065,39 @@ function updateHUD(){
   }
 }
 
-/* ====================== الإقلاع ====================== */
+/* ====================== الإقلاع (تحميل مرن للمكتبة + لا تعلّق أبداً) ====================== */
+function setLoadStatus(msg){ const el=document.getElementById('loadStatus'); if(el) el.textContent=msg; }
+function showFatal(msg){
+  document.querySelector('#loadingScreen .loader p').textContent='⚠ تعذّر التشغيل';
+  setLoadStatus(msg);
+  document.getElementById('retryBtn').classList.remove('hidden');
+}
+function boot(){
+  setLoadStatus('جاري التهيئة...');
+  try{
+    initEngine(); initJoystick(); initButtons(); initLook(); Settings.init();
+    const ch=document.createElement('div'); ch.id='crosshair'; ch.className='hidden';
+    document.getElementById('game').appendChild(ch);
+    setTimeout(()=>UI.go('mainMenu'),500);
+  }catch(e){
+    console.error('init error',e);
+    showFatal('خطأ في التهيئة: '+(e.message||e)+' — اضغط إعادة المحاولة.');
+  }
+}
+function ensureThree(cb){
+  if(typeof THREE!=='undefined'){ cb(true); return; }
+  setLoadStatus('تحميل مكتبة الرسوميات...');
+  let done=false;
+  const finish=ok=>{ if(!done){ done=true; cb(ok); } };
+  const inject=src=>{ const s=document.createElement('script'); s.src=src;
+    s.onload=()=>finish(typeof THREE!=='undefined'); s.onerror=()=>{}; document.head.appendChild(s); };
+  inject('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
+  inject('three.min.js');
+  setTimeout(()=>{ if(!done) finish(typeof THREE!=='undefined'); }, 6000);
+}
 window.addEventListener('load',()=>{
-  initEngine();
-  initJoystick();
-  initButtons();
-  initLook();
-  Settings.init();
-  // إضافة عنصر crosshair ديناميكياً
-  const ch=document.createElement('div'); ch.id='crosshair'; ch.className='hidden'; document.getElementById('game').appendChild(ch);
-  setTimeout(()=>UI.go('mainMenu'),700);
+  ensureThree(ok=>{
+    if(ok) boot();
+    else showFatal('تعذّر تحميل مكتبة الرسوميات. تحقق من اتصالك بالإنترنت ثم اضغط إعادة المحاولة.');
+  });
 });
