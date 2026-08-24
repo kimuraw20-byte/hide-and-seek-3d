@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>اختباء وبحث ثلاثي الأبعاد</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ====================== شاشة التحميل ====================== -->
+<div id="loadingScreen" class="screen">
+  <div class="loader">
+    <div class="spinner"></div>
+    <p>جاري التحميل...</p>
+  </div>
+</div>
+
+<!-- ====================== القائمة الرئيسية ====================== -->
+<div id="mainMenu" class="screen hidden">
+  <div class="title-block">
+    <h1 class="game-title">اختباء وبحث</h1>
+    <p class="game-subtitle">لعبة ثلاثية الأبعاد</p>
+  </div>
+  <div class="menu-buttons">
+    <button class="big-btn play" onclick="UI.go('settings')">▶ بدء اللعب</button>
+    <button class="big-btn settings" onclick="UI.openSettings()">⚙ الإعدادات</button>
+  </div>
+  <div class="footer-note">استخدم عصا التحكم للتنقل · إصدار 1.0</div>
+</div>
+
+<!-- ====================== شاشة الإعدادات ====================== -->
+<div id="settings" class="screen hidden">
+  <div class="screen-head">
+    <button class="back-btn" onclick="UI.go('mainMenu')">‹ رجوع</button>
+    <h2>الإعدادات</h2>
+  </div>
+
+  <div class="settings-list">
+    <!-- 1. عدد اللاعبين -->
+    <div class="setting-row">
+      <label>1) عدد اللاعبين</label>
+      <div class="stepper">
+        <button onclick="Settings.change('players',-1)">−</button>
+        <span id="set-players">4</span>
+        <button onclick="Settings.change('players',1)">+</button>
+      </div>
+    </div>
+
+    <!-- 2. نوع الدور -->
+    <div class="setting-row">
+      <label>2) نوع الدور</label>
+      <div class="seg" id="seg-role">
+        <button data-val="hidden" onclick="Settings.set('role','hidden')">مختبئ</button>
+        <button data-val="seeker" onclick="Settings.set('role','seeker')">باحث</button>
+        <button data-val="mixed" onclick="Settings.set('role','mixed')">مختلط</button>
+      </div>
+    </div>
+
+    <!-- 3. وقت الاختباء -->
+    <div class="setting-row">
+      <label>3) وقت الاختباء</label>
+      <div class="stepper">
+        <button onclick="Settings.change('hideTime',-5)">−</button>
+        <span id="set-hideTime">60 ثانية</span>
+        <button onclick="Settings.change('hideTime',5)">+</button>
+      </div>
+      <input type="range" min="25" max="180" step="5" value="60" id="rng-hideTime" oninput="Settings.range('hideTime',this.value)">
+    </div>
+
+    <!-- 4. وقت البحث -->
+    <div class="setting-row">
+      <label>4) وقت البحث</label>
+      <div class="stepper">
+        <button onclick="Settings.change('seekTime',-30)">−</button>
+        <span id="set-seekTime">300 ثانية</span>
+        <button onclick="Settings.change('seekTime',30)">+</button>
+      </div>
+      <input type="range" min="60" max="600" step="30" value="300" id="rng-seekTime" oninput="Settings.range('seekTime',this.value)">
+    </div>
+
+    <!-- 5. نوع الأرض -->
+    <div class="setting-row">
+      <label>5) نوع الأرضية</label>
+      <div class="seg" id="seg-map">
+        <button data-val="room" onclick="Settings.set('map','room')">غرفة كبيرة</button>
+        <button data-val="park" onclick="Settings.set('map','park')">الملاهي</button>
+        <button data-val="farm" onclick="Settings.set('map','farm')">المزرعة</button>
+      </div>
+    </div>
+
+    <!-- 6. مستوى الخصم -->
+    <div class="setting-row">
+      <label>6) مستوى الخصم</label>
+      <div class="seg" id="seg-difficulty">
+        <button data-val="easy" onclick="Settings.set('difficulty','easy')">سهل</button>
+        <button data-val="medium" onclick="Settings.set('difficulty','medium')">متوسط</button>
+        <button data-val="hard" onclick="Settings.set('difficulty','hard')">صعب</button>
+        <button data-val="expert" onclick="Settings.set('difficulty','expert')">خبير</button>
+      </div>
+    </div>
+
+    <!-- 7. الاسم -->
+    <div class="setting-row name-row">
+      <label>7) الاسم (3-8 حروف/أرقام)</label>
+      <input type="text" id="set-name" class="name-input" maxlength="8" placeholder="اكتب اسمك" value="لاعب1" oninput="Settings.validateName(this.value)">
+      <span id="name-hint" class="name-hint">صحيح</span>
+    </div>
+  </div>
+
+  <div class="settings-start">
+    <button class="big-btn play" onclick="Settings.confirm()">▶ ابدأ اللعب بهذه الإعدادات</button>
+  </div>
+</div>
+
+<!-- ====================== شاشة اللعبة ====================== -->
+<div id="game" class="screen hidden">
+  <canvas id="canvas"></canvas>
+
+  <!-- شريط المعلومات العلوي -->
+  <div id="hud" class="hidden">
+    <div class="hud-item"><span class="hud-label">الاسم</span><span class="hud-val" id="hud-name">-</span></div>
+    <div class="hud-item"><span class="hud-label">الدور</span><span class="hud-val" id="hud-role">-</span></div>
+    <div class="hud-item"><span class="hud-label">المرحلة</span><span class="hud-val" id="hud-stage">-</span></div>
+    <div class="hud-item"><span class="hud-label">الوقت</span><span class="hud-val" id="hud-time">--</span></div>
+    <div class="hud-item hidden" id="hud-shots-wrap"><span class="hud-label">الطلقات</span><span class="hud-val" id="hud-shots">--</span></div>
+    <div class="hud-item hidden" id="hud-remain-wrap"><span class="hud-label">المتبقون</span><span class="hud-val" id="hud-remain">--</span></div>
+  </div>
+
+  <!-- رسالة وسط الشاشة -->
+  <div id="centerMsg" class="center-msg hidden"></div>
+
+  <!-- عصا التحكم -->
+  <div id="joystick">
+    <div id="joyBase"><div id="joyKnob"></div></div>
+  </div>
+
+  <!-- أزرار المختبئ -->
+  <div id="hiderControls" class="controls hidden">
+    <button class="act-btn b-jump" data-act="jump">قفز</button>
+    <button class="act-btn b-size" data-act="size">الحجم <span id="sizeVal">100</span></button>
+    <button class="act-btn b-walk active" data-act="walk">مشـي</button>
+    <button class="act-btn b-run" data-act="run">ركـض</button>
+    <button class="act-btn b-paint" data-act="paint">تلوين</button>
+    <button class="act-btn b-pose" data-act="pose">وضعيات</button>
+    <button class="act-btn b-cling" data-act="cling">التصاق</button>
+  </div>
+
+  <!-- لوحة التلوين -->
+  <div id="paintPanel" class="panel hidden">
+    <button class="panel-close" onclick="UI.closePaint()">✕</button>
+    <h3>اختر لوناً من حولك</h3>
+    <div id="paintSwatches"></div>
+    <p class="panel-tip">اللمس على الأرض يلتقط لونها · اضغط اللون لتطبيقه على جسمك</p>
+  </div>
+
+  <!-- لوحة الوضعيات -->
+  <div id="posePanel" class="panel hidden">
+    <button class="panel-close" onclick="UI.closePose()">✕</button>
+    <h3>اختر وضعية</h3>
+    <div class="pose-grid" id="poseGrid"></div>
+  </div>
+
+  <!-- أزرار الباحث -->
+  <div id="seekerControls" class="controls hidden">
+    <button class="act-btn b-jump" data-act="jump">قفز</button>
+    <button class="act-btn b-aim" data-act="aim">تصويب</button>
+    <button class="act-btn b-shoot" data-act="shoot">إطلاق</button>
+  </div>
+
+  <!-- زر الخروج -->
+  <button id="quitBtn" class="quit-btn" onclick="Game.quit()">✕ خروج</button>
+
+  <!-- تلميح التحكم -->
+  <div id="lookHint" class="look-hint hidden">اسحب الشاشة للنظر حولك · العصا للحركة</div>
+</div>
+
+<!-- ====================== شاشة النتيجة ====================== -->
+<div id="result" class="screen hidden">
+  <div class="result-box">
+    <h1 id="resultTitle">-</h1>
+    <p id="resultText">-</p>
+    <div class="result-buttons">
+      <button class="big-btn play" onclick="UI.go('game');Settings.confirm();">↻ إعادة المحاولة</button>
+      <button class="big-btn settings" onclick="UI.go('mainMenu')">القائمة الرئيسية</button>
+    </div>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

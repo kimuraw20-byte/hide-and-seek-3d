@@ -1,0 +1,25 @@
+# التبعيات والمجلدات المؤقتة
+node_modules/
+.cache/
+
+# ملفات نظام
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# المحررات
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# سجلّات وملفات اختبار
+*.log
+npm-debug.log*
+test_*.js
+shot-*.png
+*_test.js
+
+# البناء
+build/
+dist/
