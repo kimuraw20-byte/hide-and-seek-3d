@@ -139,7 +139,8 @@ function buildMap(type){
   clearWorld();
   if(type==='room') buildRoom();
   else if(type==='park') buildPark();
-  else buildFarm();
+  else if(type==='farm') buildFarm();
+  else if(type==='pool') buildPool();
   // أرضية رئيسية قابلة للالتقاط لون
   world.floor.traverse(c=>{if(c.isMesh&&!world.pickables.includes(c))world.pickables.push(c);});
 }
@@ -243,6 +244,95 @@ function buildFarm(){
   for(let i=0;i<12;i++){ const s=1+Math.random(); const box=boxMesh(s,s,s,colors[i%colors.length],rnd(-17,17),s/2,rnd(-17,17)); regWorld(box); addCollider(box); }
   // جرار
   const tr=tractor(rnd(-12,12),rnd(-12,12)); regWorld(tr); addCollider(tr);
+}
+
+/* ---- منطقة المسبح ---- */
+function buildPool(){
+  world.skyColor=0x7ec8e3; scene.background=new THREE.Color(world.skyColor);
+  scene.fog.color.set(world.skyColor);
+  const SIZE=50; world.bounds=SIZE/2-1;
+  // أرضية بلاط فاتحة حول المسابح
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(SIZE,SIZE),new THREE.MeshStandardMaterial({color:0xeae0c8,roughness:1}));
+  floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; floor.userData.world=true;
+  scene.add(floor); world.floor=floor;
+  // مسارات زخرفية
+  addDecor(floor,new THREE.Vector3(0,0.02,0),new THREE.RingGeometry(5,7,40),0xd7c9a8,false);
+  // المسابح (ماء أزرق غائر + حواف مانعة)
+  addPool(-11,-8,16,12);
+  addPool(12,10,14,14);
+  addPool(9,-12,9,8);
+  // سور محيطي
+  for(let i=0;i<4;i++){
+    const w=new THREE.Mesh(new THREE.BoxGeometry(SIZE,2,0.4),new THREE.MeshStandardMaterial({color:0xbfe3f0}));
+    w.position.set([0,SIZE/2,0,-SIZE/2][i],1,[SIZE/2,0,-SIZE/2,0][i]);
+    w.rotation.y=Math.PI/2*(i%2); regWorld(w); addCollider(w);
+  }
+  const colors=[0xff5252,0xffeb3b,0x69f0ae,0x40c4ff,0xff6e40,0xe040fb,0xfff176,0x00e5ff];
+  // كراسي استلقاء
+  for(let i=0;i<10;i++){ const l=lounger(rnd(-18,18),rnd(-18,18),colors[i%colors.length]); regWorld(l); addCollider(l); }
+  // مظلات (شمسيات)
+  for(let i=0;i<8;i++){ const u=parasol(rnd(-18,18),rnd(-18,18),colors[(i+2)%colors.length]); regWorld(u); addCollider(u); }
+  // طاولات جانب المسبح
+  for(let i=0;i<5;i++){ const t=table(rnd(-18,18),rnd(-18,18),0xbfe3f0); regWorld(t); addCollider(t); }
+  // كرات شاطئية
+  for(let i=0;i<10;i++){ const b=beachball(rnd(-18,18),rnd(-18,18),colors[i%colors.length]); regWorld(b); addCollider(b); }
+  // كابانات (أكواخ)
+  for(let i=0;i<4;i++){ const c=cabana(rnd(-18,18),rnd(-18,18),colors[(i+3)%colors.length]); regWorld(c); addCollider(c); }
+  // أشجار نخيل
+  for(let i=0;i<8;i++){ const t=palm(rnd(-20,20),rnd(-20,20)); regWorld(t); addCollider(t); }
+  // صناديق عائمة للزينة والإخفاء
+  for(let i=0;i<8;i++){ const s=1+Math.random(); const box=boxMesh(s,s,s,colors[i%colors.length],rnd(-18,18),s/2,rnd(-18,18)); regWorld(box); addCollider(box); }
+}
+// مسبح واحد: جسم مائي صلب (لا طفو/لا سقوط عبره) + حواف بلاط مانعة (تصادم)
+function addPool(cx,cz,w,d){
+  const g=new THREE.Group();
+  // الجسم المائي الصلب — سطحه محاذٍ للأرضية فيمكن المشي/القفز فوقه بأمان
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,0.7,d),new THREE.MeshStandardMaterial({color:0x2f9fd0,transparent:true,opacity:0.85,roughness:0.15,metalness:0.3}));
+  body.position.set(cx,-0.35,cz); body.receiveShadow=true; g.add(body); addCollider(body);
+  // حواف بلاط مرتفعة قليلاً (تُجبر اللاعب على الدوران حول المسبح أو القفز داخله)
+  const rimH=0.4, rimT=0.4, rimMat=new THREE.MeshStandardMaterial({color:0xf2ead6});
+  const rims=[[cx,cz+d/2,w+rimT,rimT],[cx,cz-d/2,w+rimT,rimT],[cx+w/2,cz,rimT,d+rimT],[cx-w/2,cz,rimT,d+rimT]];
+  rims.forEach(r=>{
+    const rb=new THREE.Mesh(new THREE.BoxGeometry(r[2],rimH,r[3]),rimMat);
+    rb.position.set(r[0],rimH/2,r[1]); rb.castShadow=true; rb.receiveShadow=true; g.add(rb); addCollider(rb);
+  });
+  regWorld(g,true); // الماء قابل للالتقاط لونه للتلوين
+}
+function lounger(x,z,color){
+  const g=new THREE.Group();
+  g.add(boxMesh(1.9,0.28,0.75,color,0,0.42,0));
+  g.add(boxMesh(0.6,0.5,0.75,color,0.75,0.55,0));
+  [[-0.8,0.28],[0.8,0.28],[-0.8,-0.28],[0.8,-0.28]].forEach(p=>g.add(boxMesh(0.14,0.4,0.14,0x9e9e9e,p[0],0.2,p[1])));
+  g.position.set(x,0,z); g.rotation.y=Math.random()*Math.PI; return g;
+}
+function parasol(x,z,color){
+  const g=new THREE.Group();
+  g.add(boxMesh(0.18,2.4,0.18,0x8d6e63,0,1.2,0));
+  const top=new THREE.Mesh(new THREE.ConeGeometry(2,0.7,12),new THREE.MeshStandardMaterial({color}));
+  top.position.y=2.5; top.castShadow=true; g.add(top);
+  g.position.set(x,0,z); return g;
+}
+function beachball(x,z,color){
+  const b=new THREE.Mesh(new THREE.SphereGeometry(0.6,16,16),new THREE.MeshStandardMaterial({color,roughness:0.4}));
+  b.position.y=0.6; b.castShadow=true; return positionObj(b,x,z);
+}
+function cabana(x,z,color){
+  const g=new THREE.Group();
+  g.add(boxMesh(3,2.4,3,0xf2ead6,0,1.2,0));
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(2.6,1.4,4),new THREE.MeshStandardMaterial({color}));
+  roof.position.y=3; roof.rotation.y=Math.PI/4; roof.castShadow=true; g.add(roof);
+  g.position.set(x,0,z); g.rotation.y=Math.random()*Math.PI; return g;
+}
+function palm(x,z){
+  const g=new THREE.Group();
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.35,4,8),new THREE.MeshStandardMaterial({color:0x8d6e63}));
+  trunk.position.y=2; trunk.castShadow=true; g.add(trunk);
+  for(let i=0;i<6;i++){
+    const leaf=new THREE.Mesh(new THREE.SphereGeometry(1.1,8,8),new THREE.MeshStandardMaterial({color:0x43a047}));
+    const a=i/6*Math.PI*2; leaf.position.set(Math.cos(a)*0.95,4+Math.sin(a)*0.2,Math.sin(a)*0.95);
+    leaf.scale.set(1.3,0.5,0.7); leaf.castShadow=true; g.add(leaf);
+  }
+  g.position.set(x,0,z); return g;
 }
 
 /* ---- مساعدات بناء الكائنات ---- */
