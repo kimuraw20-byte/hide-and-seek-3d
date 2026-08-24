@@ -2,9 +2,21 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>اختباء وبحث ثلاثي الأبعاد</title>
 <link rel="stylesheet" href="style.css">
+<!-- PWA: التثبيت والعمل دون اتصال -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0e1a">
+<meta name="description" content="لعبة اختباء وبحث ثلاثية الأبعاد — تعمل بدون إنترنت وقابلة للتثبيت.">
+<!-- iOS: دعم التثبيت على آيفون -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="اختباء وبحث">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 </head>
 <body>
 
@@ -190,9 +202,18 @@
   </div>
 </div>
 
-<!-- تحميل Three.js من CDN سريع، مع احتياطي محلي متزامن إن فشل -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>if(typeof THREE==='undefined'){document.write('<'+'script src="three.min.js"><'+'/script>');}</script>
+<!-- تحميل Three.js محلياً (يعمل بدون إنترنت) + التطبيق -->
+<script src="three.min.js"></script>
 <script src="app.js"></script>
+<!-- تسجيل Service Worker للعمل دون اتصال والتثبيت -->
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function (err) {
+        console.warn('تعذّر تسجيل Service Worker:', err);
+      });
+    });
+  }
+</script>
 </body>
 </html>
